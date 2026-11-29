@@ -67,7 +67,7 @@ import {
   TOKEN_CHECK,
 } from "./ops"
 import { ASK_THE_INTRANET, OVERNIGHT_TAGS, SHARED_QUOTA } from "./ai"
-import { METER_TO_BILL } from "./interviews"
+import { COHORT_CUTOVER, METER_TO_BILL } from "./interviews"
 import { TOPICS } from "./topics"
 import type { DeckCard } from "./types"
 
@@ -134,6 +134,7 @@ export const DECKS: Record<string, DeckCard[]> = {
   "shared-quota": SHARED_QUOTA,
   "overnight-tags": OVERNIGHT_TAGS,
   "meter-to-bill": METER_TO_BILL,
+  "cohort-cutover": COHORT_CUTOVER,
   ...Object.fromEntries(TOPICS.map((t) => [t.id, t.cards])),
 }
 

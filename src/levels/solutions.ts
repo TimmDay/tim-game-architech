@@ -78,6 +78,42 @@ export const SOLUTIONS: Record<string, Solution> = {
       "Workers electing a leader through a {coordination} cluster also start the run once, but the cluster costs about $2,422 in all, over budget. A {cache} for usage graphs costs about $2,446, over budget too, and the store's reads don't need it.",
     ],
   },
+  "cohort-cutover": {
+    overview:
+      "The migration is a nightly batch job, built as code and run many times before it counts. A {scheduler} starts each night's cohort once. Three {worker} instances take its customers one at a time: read the legacy record from the {third-party-api}, map it to the new model, load it into the {sql-primary} in one transaction keyed by the legacy account, and check it. Point-in-time backups on the {sql-primary} are what undo a bad load. Moved customers use the app as usual, and the app never calls the legacy system.",
+    walkthrough: [
+      "Customers already moved: {load-balancer} → {app-server} → {sql-primary}, for balances, bills, plans and changes. Nothing on this path waits on the legacy system.",
+      "Each night the {scheduler} starts one cohort. Only one timer, so a restart never starts a second copy of the run.",
+      "The workers take the cohort's customers. For each, read the legacy record (with a timeout and limited retries), map accounts, sites, contracts, plans, balances, payment plans, concessions and life support flags, and write them to the {sql-primary} in one transaction under the legacy account number.",
+      "A customer already loaded under that key is skipped, so a rerun after a crash or a fix never moves anyone twice.",
+      "Reconciliation runs after the load: counts, balances to the cent, plans and next bill dates, customer by customer. Only a clean cohort is switched over; until then those customers are still on the legacy system. A bad load is undone with a point-in-time restore.",
+    ],
+    numbers: [
+      "800 requests a second from moved customers, one in ten a change. Two {app-server} instances run at 40%. One would miss the latency and availability targets.",
+      "A cohort of 100,000 customers in a 3-hour window is about 10 a second. Moving one takes about half a second of CPU, so a 4-core {worker} does 8 a second. Three run at 42%, and at 63% when one dies. Two would be at 125% with one gone, and the night's cohort wouldn't finish.",
+      "The workers read the legacy system at about 10 calls a second: 10% of one 100-a-second block.",
+      "The {sql-primary} runs at about 7%: 80 customer changes and 10 migrated customers a second are light work. It's sized for durability, not load.",
+      "A timer in every {worker}, with no {scheduler}, starts the cohort three times. One {worker} alone moves only 8 customers a second.",
+      "Backups: daily snapshots lose up to a day of moved customers' changes when you restore; point-in-time recovery loses about 5 minutes, inside the 15-minute target. A standby copies the bad load straight away, so it can't undo it.",
+      "An {app-server} that reads the legacy system for customers not yet moved puts the legacy system on every request, and fails latency and availability.",
+      "Cost: about $39 for the {load-balancer} and the scheduler's triggers + 2 × $70 + 2 × $400 for the {sql-primary} + 3 × $120 = $1,339 of $1,450. The legacy system's calls cost nothing here.",
+    ],
+    tradeoffs: [
+      "Customer by customer is slow compared with a bulk load, but each customer is one transaction you can rerun, reconcile and explain.",
+      "Cohorts mean months where two systems hold customers, and every team must know which one a customer is on.",
+      "A restore rolls back everything after the load, including moved customers' own changes in those minutes. A reverse script for one cohort is more precise, and must be tested too.",
+      "Rollback is cheap until the new system sends a bill or takes a payment. After that, moving a customer back is a migration of its own.",
+    ],
+    alternatives: [
+      "A {queue} between the {scheduler} and the workers costs $1,349 and passes. The scheduler drops the cohort's customers in, and the queue shows how many are left and holds them safely if every worker stops.",
+      "Publishing each moved customer on an {event-stream} costs $1,364 and passes. The customer comms, reporting and the call centre's tools can follow the cutover without asking the database.",
+      "Extracting each cohort to files in an {object-store} first costs $1,404 and passes. The load can be rerun from the files as often as needed without reading the legacy system again.",
+      "Three {app-server} instances cost $1,409 and pass, with more room for the first-bill wave.",
+      "Four workers cost $1,459, just over budget: more room in the window, but three already finish with one gone. A {sql-replica} for the app costs $1,739, and the primary is nowhere near needing it.",
+      "Writing reconciliation results to a {data-warehouse} costs about $2,339, well over budget. Reconciling with queries against the {sql-primary} and a copy of the legacy extract does the job here; a warehouse pays off once reporting needs both systems' history.",
+      "A change feed (CDC) from the legacy system, streaming every change into the new platform, lets a cohort load early and cut over in minutes. The game doesn't model a change feed, so it isn't priced here. It's worth it when freezes would be too long; it depends on what the legacy system can expose.",
+    ],
+  },
   "ask-the-intranet": {
     overview:
       "Retrieval-augmented generation (RAG) with a cache for the questions everyone asks. The app checks who's asking, finds the passages they may read in a {vector-db}, and sends the question and passages to the {llm-api}, streaming the answer back with its sources. A {cache} in front of the model answers this week's repeated questions, which is what keeps both the bill and the quota in hand.",

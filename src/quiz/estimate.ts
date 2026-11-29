@@ -77,6 +77,45 @@ export const ESTIMATES: Record<string, EstimateCard[]> = {
       "How long must you keep them, and does that change where they live?",
     ),
   ],
+  "cohort-cutover": [
+    mc(
+      "A cohort of 100,000 customers in a 3-hour overnight window. About how many a second?",
+      "About 10",
+      ["About 1", "About 30", "About 100"],
+      "100,000 over 10,800 seconds is about 9.3 a second. Squeezed into one hour it would be about 28; one a second would take 28 hours, and 100 a second would finish in 17 minutes.",
+    ),
+    mc(
+      "After the pilots, the simple cases move at 200,000 a week. Roughly how long for 3.5 million of them?",
+      "About 18 weeks",
+      ["About 4 weeks", "About 9 weeks", "About 35 weeks"],
+      "3.5 million ÷ 200,000 is 17.5 weeks, before soak time between waves. 35 weeks is 100,000 a week; 9 weeks assumes twice the rate; 4 weeks would need almost 900,000 a week.",
+    ),
+    mc(
+      "Every cohort's first bills go out within a week. With 100,000 customers and 3% calling about their first bill, how many extra calls?",
+      "About 3,000",
+      ["About 300", "About 30,000", "About 10,000"],
+      "100,000 × 0.03 is 3,000 calls on top of the usual load, most in the days after the bills land. 30% would be 30,000, and that cohort would fail its gate.",
+    ),
+    talk(
+      "How many migration workers for a 100,000-customer cohort at half a second of work per customer?",
+      [
+        "100,000 in 3 hours is about 10 customers a second.",
+        "A 4-core {worker} at 0.5 seconds a customer does about 8 a second.",
+        "Two would run at 63% and can't lose one, so three: 42% each, and 63% if one dies.",
+      ],
+      "The legacy system only allows 100 calls a second per block. Does that limit you?",
+    ),
+    talk(
+      "How long would the whole program take?",
+      [
+        "Months of discovery, mapping and dress rehearsals before the first real customer.",
+        "Pilots of 1,000 and 10,000, each with weeks of soak to watch first bills and calls.",
+        "Waves of 100,000, then about 200,000 a week: around 20 weeks for the bulk.",
+        "The hard cases (life support, hardship, multi-site businesses) in their own small cohorts at the end.",
+      ],
+      "Which step would you push on to finish sooner, and which would you never cut?",
+    ),
+  ],
   "ask-the-docs": [
     mc(
       "200,000 help articles, each split into about 30 passages. How many vectors does the {vector-db} hold?",

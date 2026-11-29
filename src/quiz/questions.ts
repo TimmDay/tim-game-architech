@@ -148,6 +148,118 @@ export const QUIZZES: Record<string, Question[]> = {
       19,
     ],
   ]),
+  "cohort-cutover": q([
+    [
+      "Why move 4 million customers in cohorts rather than one big bang?",
+      "A mapping bug then reaches a small cohort, and you learn before the next one",
+      [
+        "The legacy system can't export more than 1,000 customers a night",
+        "Cohorts let you skip reconciliation for the simple customers",
+        "Regulators require every customer to be moved on a separate day",
+      ],
+      "A bad night with 1,000 customers is a lesson; with 4 million it's a crisis. Each cohort is proved by reconciliation before the next one moves.",
+      7,
+    ],
+    [
+      "Why is the migration written as rerunnable, idempotent code?",
+      "So rehearsals can run it many times, and a rerun never moves anyone twice",
+      [
+        "So the legacy system can be switched off before the first cohort",
+        "So nobody needs to reconcile the results after a real cohort",
+        "So the mapping rules can be changed by hand in the target",
+      ],
+      "Each customer is keyed by their legacy account. Dress rehearsals on copies of production find the mapping bugs, which are fixed in the code, never by hand.",
+      8,
+    ],
+    [
+      "When in their billing cycle should a customer move?",
+      "Just after a bill is issued, so no bill straddles the two systems",
+      [
+        "Just before a bill, so the new system can check the old one's work",
+        "Any time, as long as the cohort is under 10,000 customers",
+        "Halfway through the cycle, so each system bills for half the days",
+      ],
+      "A bill that spans both systems needs reads, plans and payments from each. Moving between cycles means the new system issues the whole next bill.",
+      9,
+    ],
+    [
+      "What does shadow billing do?",
+      "Bills a sample on both systems in parallel and compares every line",
+      [
+        "Sends customers a copy of their bill from each system to choose",
+        "Copies the legacy system's bills into the new one without rating",
+        "Rates only the customers who failed reconciliation in the last cohort",
+      ],
+      "Every difference is a bug in one system or a rule nobody wrote down. Explaining all of them before anyone moves is how you trust the new rating.",
+      10,
+    ],
+    [
+      "What is the go criterion for a cohort's reconciliation?",
+      "Zero unexplained differences, checked customer by customer",
+      [
+        "Totals that match to within one percent of the balance",
+        "The customer count matches, whatever the balances say",
+        "No complaints within an hour of the cutover finishing",
+      ],
+      "Totals can balance while two customers swap balances, so compare each customer: counts, balances to the cent, plans, next bill dates and flags. Every difference is explained and signed off.",
+      30,
+    ],
+    [
+      "Why not write every change to both systems during the move?",
+      "One write fails and the copies quietly disagree until a bill is wrong",
+      [
+        "Writing to two databases is twice the cost of the migration workers",
+        "The legacy system's licence forbids writes from other systems",
+        "Customers would receive two copies of every notification",
+      ],
+      "Keep one system of record per customer at any moment, and feed the other one way if it needs the data.",
+      17,
+    ],
+    [
+      "A cohort load writes wrong balances. What undoes it?",
+      "A point-in-time restore of the new database to just before the load",
+      [
+        "Promoting the standby, which has a clean copy of the balances",
+        "Reading the balances back from a {sql-replica} of the new system",
+        "Waiting for the customers' next bill to correct the balances",
+      ],
+      "Standbys and replicas copy the bad write straight away. The customers are still on the legacy system until they're switched, which is why the switch comes after reconciliation.",
+      25,
+    ],
+    [
+      "How should life support and hardship customers be migrated?",
+      "Later, in their own cohorts, with each flag reconciled one by one",
+      [
+        "First, so their protections are on the new platform as soon as possible",
+        "In the same cohorts as everyone else, to avoid singling them out",
+        "Never: they stay on the legacy system until it is switched off",
+      ],
+      "These are regulated protections. A lost flag can mean a wrong disconnection or debt notice, so the migration blocks those actions until the first bill is checked.",
+      27,
+    ],
+    [
+      "A moved customer's first bill is three times the usual. What's the most likely cause?",
+      "Estimated reads on one system, actual reads on the other, caught up at once",
+      [
+        "The new system rates every interval at the peak price by default",
+        "The cohort was moved too slowly, so the bill covers two months",
+        "Their payment plan didn't map, so the plan's discount was lost",
+      ],
+      "Bill shock from estimates is a classic. Check first bills against each customer's history, hold the ones that jump, and brief the call centre first.",
+      23,
+    ],
+    [
+      "Which signal usually shows a cohort went badly first?",
+      "The call centre's contact rate for those customers",
+      [
+        "Complaints to the energy ombudsman about the cohort",
+        "The new platform's database running out of storage",
+        "The legacy system's extraction slowing down overnight",
+      ],
+      "Contact rate climbs within hours; complaints and ombudsman cases follow days or weeks later. That's why contact rate is a gate on the next wave.",
+      28,
+    ],
+  ]),
   "clinic-records": q([
     [
       "Hashed clinic ID spreads the load evenly. Why doesn't it meet the rule?",

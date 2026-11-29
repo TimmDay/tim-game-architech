@@ -7,6 +7,10 @@
 export type Acronym = { expansion: string; note?: string }
 
 export const ACRONYMS: Record<string, Acronym> = {
+  RAID: {
+    expansion: "Risks, assumptions, issues and dependencies",
+    note: "A program's shared log of what could go wrong, what it's taking for granted, what has gone wrong, and who it's waiting on.",
+  },
   NEM: {
     expansion: "National Electricity Market",
     note: "The wholesale market and grid that covers eastern and southern Australia.",

@@ -59,6 +59,66 @@ const PRICED: [level: string, build: (g: Graph) => Graph][] = [
       ),
     }),
   ],
+  [
+    "cohort-cutover",
+    (g) => ({
+      ...g,
+      components: [
+        ...g.components,
+        { id: "line", kind: "queue", x: 0, y: 0, instances: 1, zones: 1 },
+      ],
+      edges: [
+        ...g.edges.filter((e) => e.id !== "nightly>move"),
+        { id: "nightly>line", from: "nightly", to: "line" },
+        { id: "line>move", from: "line", to: "move" },
+      ],
+    }),
+  ],
+  [
+    "cohort-cutover",
+    (g) => ({
+      ...g,
+      components: [
+        ...g.components,
+        {
+          id: "moved",
+          kind: "event-stream",
+          x: 0,
+          y: 0,
+          instances: 1,
+          zones: 1,
+        },
+      ],
+      edges: [...g.edges, { id: "move>moved", from: "move", to: "moved" }],
+    }),
+  ],
+  [
+    "cohort-cutover",
+    (g) => ({
+      ...g,
+      components: [
+        ...g.components,
+        {
+          id: "extract",
+          kind: "object-store",
+          x: 0,
+          y: 0,
+          instances: 1,
+          zones: 1,
+        },
+      ],
+      edges: [...g.edges, { id: "move>extract", from: "move", to: "extract" }],
+    }),
+  ],
+  [
+    "cohort-cutover",
+    (g) => ({
+      ...g,
+      components: g.components.map((c) =>
+        c.id === "app" ? { ...c, instances: 3 } : c,
+      ),
+    }),
+  ],
   ["plug-finder", (g) => swap(g, "stream", "queue", 1)],
   ["home-timeline", (g) => swap(g, "stream", "queue", 1)],
   ["typeahead", (g) => swap(g, "topk", "nosql", 1)],

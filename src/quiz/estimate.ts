@@ -82,13 +82,13 @@ export const ESTIMATES: Record<string, EstimateCard[]> = {
       "A cohort of 100,000 customers in a 3-hour overnight window. About how many a second?",
       "About 10",
       ["About 1", "About 30", "About 100"],
-      "100,000 over 10,800 seconds is about 9.3 a second. One a second would take 28 hours; 100 a second would finish in 17 minutes.",
+      "100,000 over 10,800 seconds is about 9.3 a second. Squeezed into one hour it would be about 28; one a second would take 28 hours, and 100 a second would finish in 17 minutes.",
     ),
     mc(
       "After the pilots, the simple cases move at 200,000 a week. Roughly how long for 3.5 million of them?",
       "About 18 weeks",
       ["About 4 weeks", "About 9 weeks", "About 35 weeks"],
-      "3.5 million ÷ 200,000 is 17.5 weeks, before soak time between waves. 35 weeks is 100,000 a week; 9 weeks assumes twice the rate.",
+      "3.5 million ÷ 200,000 is 17.5 weeks, before soak time between waves. 35 weeks is 100,000 a week; 9 weeks assumes twice the rate; 4 weeks would need almost 900,000 a week.",
     ),
     mc(
       "Every cohort's first bills go out within a week. With 100,000 customers and 3% calling about their first bill, how many extra calls?",

@@ -1383,4 +1383,19 @@ describe("the AI systems' traps", () => {
     }
     expect(failed(l, g)).toEqual(["chaos"])
   })
+
+  it("meter to bill: the raw files cost one write per file, unless the line carries everything", () => {
+    const l = level("meter-to-bill")
+    const files = simulate(l.reference, l.load).perComponent.files
+    expect(files?.writeRps).toBeCloseTo(2.5)
+    const unmarked: Graph = {
+      ...l.reference,
+      edges: l.reference.edges.map((e) =>
+        e.id === "app>files" ? { id: e.id, from: e.from, to: e.to } : e,
+      ),
+    }
+    expect(failed(l, unmarked)).toEqual(
+      expect.arrayContaining(["latency", "budget"]),
+    )
+  })
 })

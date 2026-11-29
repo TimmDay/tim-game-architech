@@ -94,7 +94,7 @@ export const METER_TO_BILL = deck("meter-to-bill", [
       "In a {time-series-db}: an append-only series per NMI, keyed by interval and version. It appends 12,000 reads a second at about 24%.",
       "A corrected read is a new version, never an overwrite: the bill already issued must still be explainable from what was known then.",
       "Written one row at a time, a {sql-primary} takes about 3,000 a second, so 12,000 is 400%. {nosql} needs 24 blocks to ride out a resend: over $24,000 a month.",
-      "Keep the raw files, unchanged, in an {object-store}: that's the audit trail if anyone disputes a read.",
+      "Save each raw file, unchanged, to an {object-store} before parsing it, then acknowledge it to the provider. A parsing bug is fixed by replaying the saved files, not by asking providers to resend, and the files are the audit trail if anyone disputes a read.",
       "Be ready for 'why not Postgres?': bulk-loaded and partitioned, SQL can hold this too. A time-series or columnar store wins on compression and on reading a site's month quickly. See the alternatives.",
     ],
     "How long do you keep interval reads, and in how much detail?",

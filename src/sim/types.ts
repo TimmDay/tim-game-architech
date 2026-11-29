@@ -207,6 +207,12 @@ export type TrafficType = {
   /** The kinds users may send it to directly. */
   to: ComponentKind[]
   /**
+   * How many of it one stored file holds, when a request tier keeps what it
+   * relays (a line marked with this type to a store). Unset: one file per
+   * relayed unit.
+   */
+  perFile?: number
+  /**
    * The same files for everyone (a launch video), so a {cdn} sent it directly
    * serves it from its edge. Unset: every request is different.
    */

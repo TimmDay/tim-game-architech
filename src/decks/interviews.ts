@@ -5,7 +5,10 @@ import { deck } from "./build"
  * it, with the points their interviewers listen for. Quiz questions cite
  * cards by position: 0-4 clarify, 5-6 product, 7-10 decision, 11-13
  * trade-off, 14-15 alternative, 16-17 scale, 18-19 edge case, 20-21 failure
- * and recovery, 22 security, 23-24 observability.
+ * and recovery, 22 security, 23-24 observability. Later cards are added at
+ * the end, so those positions hold: 25-28 alternative, 29-30 edge case, 31
+ * decision, 32 failure and recovery, 33 scale. Interview decks may run past
+ * the usual 25 cards.
  */
 
 export const METER_TO_BILL = deck("meter-to-bill", [
@@ -90,8 +93,9 @@ export const METER_TO_BILL = deck("meter-to-bill", [
     [
       "In a {time-series-db}: an append-only series per NMI, keyed by interval and version. It appends 12,000 reads a second at about 24%.",
       "A corrected read is a new version, never an overwrite: the bill already issued must still be explainable from what was known then.",
-      "A {sql-primary} takes about 3,000 writes a second, so 12,000 is 400% and most requests fail. {nosql} needs 24 blocks to ride out a resend: over $24,000 a month.",
+      "Written one row at a time, a {sql-primary} takes about 3,000 a second, so 12,000 is 400%. {nosql} needs 24 blocks to ride out a resend: over $24,000 a month.",
       "Keep the raw files, unchanged, in an {object-store}: that's the audit trail if anyone disputes a read.",
+      "Be ready for 'why not Postgres?': bulk-loaded and partitioned, SQL can hold this too. A time-series or columnar store wins on compression and on reading a site's month quickly. See the alternatives.",
     ],
     "How long do you keep interval reads, and in how much detail?",
   ],
@@ -183,7 +187,7 @@ export const METER_TO_BILL = deck("meter-to-bill", [
     [
       "4.6 million sites × 48 half hours = about 220 million reads a day; at 5-minute intervals, about 1.3 billion.",
       "Most arrive overnight: 220 million over five hours is about 12,000 a second.",
-      "A file carries a site's day of reads, so the ingest tier handles one file for 48 reads: about 250 requests' work a second, not 12,000.",
+      "Each row of a NEM12 file carries a site's day of reads, so the ingest tier handles one row for 48 reads: about 250 requests' work a second, not 12,000. A file usually holds many sites.",
       "Partition by NMI: every query for a bill names one site, so no read has to ask every partition.",
     ],
   ],
@@ -202,7 +206,7 @@ export const METER_TO_BILL = deck("meter-to-bill", [
     "What goes wrong with time?",
     [
       "The national market runs on Australian Eastern Standard Time (AEST) all year, with no daylight saving.",
-      "Time of use bands follow local time. In states with daylight saving, the 4pm peak starts at a different market interval in summer.",
+      "Time of use bands usually follow local time, but check how each network defines its windows. Where they're local, the 4pm peak starts at a different market interval in summer.",
       "Get it wrong and bills are mispriced twice a year, for every customer on a time of use plan.",
       "Store intervals in market time, convert once at the rating step, and test the changeover days.",
     ],
@@ -267,6 +271,98 @@ export const METER_TO_BILL = deck("meter-to-bill", [
       "Property-based tests: a bill's total equals the sum of its lines; a bill never goes negative unless a credit explains it.",
       "A shadow run: bill the same customers on the old and new systems, and compare every line.",
       "Roll out by bill cycle behind a flag: one cycle, then a state, then everyone.",
+    ],
+  ],
+  [
+    "alternative",
+    "What about a data lake: files in object storage, billing as a batch job?",
+    [
+      "Raw NEM12 files land in an {object-store}. A job parses them into a columnar format, partitioned by date and NMI, and the bill run is a batch query over that data in a {data-warehouse} or a batch engine.",
+      "It's probably the most common real design for meter data: storage is cheap, the raw files are the audit trail for free, and reporting and forecasting read the same data.",
+      "The cost is freshness: customers' usage graphs need a faster store beside it, or they lag by hours.",
+      "Corrections are new files and new versions, so rebilling is rerunning the query for that period with the latest version of each read.",
+    ],
+    "Where would you keep the latest version of each read so the bill run doesn't have to work it out every night?",
+  ],
+  [
+    "alternative",
+    "Why not partitioned SQL with bulk loads?",
+    [
+      "Load each file in one bulk operation into tables partitioned by date (and perhaps hashed by NMI): one statement for thousands of rows, far faster than one insert per read.",
+      "It keeps reads next to plans, contracts and bills, so rating can be a join, and the team runs one kind of database.",
+      "Partitions by date make it cheap to drop or archive old months, and keep each day's index small.",
+      "It gets harder at 5-minute data (about 480 billion rows a year) and for range scans across many sites, which is where columnar and time-series stores pull ahead.",
+    ],
+    "At what volume would you move off it, and how would you migrate without stopping billing?",
+  ],
+  [
+    "alternative",
+    "Could ingest be event-driven, with no servers of your own?",
+    [
+      "Each file landing in the {object-store} triggers a {serverless} function that validates it, drops duplicates and writes the reads.",
+      "No ingest tier to size or run, and it scales with the overnight burst by itself.",
+      "Watch the limits: function run time on a big file, how many run at once against the store, and retries that write the same file twice. Deduplication by NMI, interval and version makes a retry harmless.",
+      "A file that fails every time needs a dead-letter queue and an alert, or it's retried forever.",
+    ],
+  ],
+  [
+    "alternative",
+    "Build the billing engine, or buy one?",
+    [
+      "Many retailers run a commercial billing platform: they get market rules and regulatory changes kept up to date for them.",
+      "Building makes sense when billing is the product, or when new tariffs (free midday windows, flexibility rewards, batteries) are how you compete and a vendor's release cycle is too slow.",
+      "Either way, the hard parts stay yours: data quality, rebilling policy, customer communication and the migration.",
+      "Migrating customers between engines is the riskiest part: shadow-bill both and compare every line before switching a cycle.",
+    ],
+    "What would make you change your answer in two years?",
+  ],
+  [
+    "edge-case",
+    "A site's reads are missing at bill time.",
+    [
+      "Usually the metering provider sends substituted reads, estimated under the market's rules, and flags them. If nothing arrives at all, estimate them yourself the same way, mark them as estimates, and bill.",
+      "Show the customer which reads were estimated. When actuals arrive, they're a new version and the difference is rebilled.",
+      "Or hold the bill a few days for actuals: fewer corrections, but later cash and a cycle that never quite closes.",
+      "Track the share of estimates by metering provider: a rise is an early sign of a missing feed.",
+    ],
+  ],
+  [
+    "edge-case",
+    "A customer moves out on the 9th and a new one moves in on the 10th.",
+    [
+      "The site (NMI) stays; the contract changes. The leaving customer gets a final bill up to the 9th, the new one's account starts on the 10th.",
+      "The read on the move date splits the usage. If it isn't in yet, estimate and correct later, the same way as any missing read.",
+      "The new customer must never see the old one's usage history, even though it's the same site.",
+      "Move-out often triggers a final bill outside the normal cycle: the bill run needs a way to bill one account on demand.",
+    ],
+  ],
+  [
+    "decision",
+    "How do demand charges change the bill run?",
+    [
+      "A demand charge is priced on the highest half hour (or a set peak window) in the month, so you can't rate it until the month's reads are in.",
+      "A late read can change the peak and with it the whole charge: rebill the month, not just the interval.",
+      "Keep the peak's interval on the bill line, so the customer can see which half hour set it.",
+    ],
+  ],
+  [
+    "resilience",
+    "A payment fails.",
+    [
+      "Retry on a schedule the payment provider supports, with an idempotency key so a retry never takes the money twice.",
+      "After that, a reminder, then a payment plan offer. Customers in hardship have protections: the process is regulated, not just a dunning email.",
+      "Publish 'payment failed' as an event: collections, the customer app and reporting each react in their own way.",
+      "Disconnection is a last resort with strict rules: never automate it without the required notices and checks.",
+    ],
+  ],
+  [
+    "scale",
+    "What changes if every meter moves to 5-minute data?",
+    [
+      "Six times the reads: about 1.3 billion a day, around 70,000 a second if they still land overnight.",
+      "Storage grows the same way: compression and dropping detail after a period (keep 5-minute data for a while, then half-hourly) matter more.",
+      "Rating a site's month is 8,640 intervals instead of 1,440: the bill run needs about six times the workers, or a longer window.",
+      "Time of use bands still align with half hours, so you can roll up before rating, as long as you keep the detail for disputes.",
     ],
   ],
 ])

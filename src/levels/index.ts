@@ -4763,7 +4763,7 @@ const INTERVIEW: Level[] = [
       job: "rating a site's month of reads against its plan and writing the bill",
     },
     brief:
-      "An energy retailer is launching in Australia with 4.6 million households. Each smart meter reports every half hour, so 220 million interval reads a day arrive in NEM12 files from the metering providers, most of them between 1am and 6am: 12,000 reads a second at peak. A file carries a site's day of reads at once, so the ingest tier spends about a 48th of a request on each. Customers check their usage and bills at about 1,000 requests a second. Every night one bill cycle is rated and billed: about 220,000 bills, 30 a second through the run, and each must be produced exactly once. Bills, plans and payments live in a {sql-primary}. The chaos round is a metering provider resending a fortnight of corrected reads at once, while a billing worker dies.",
+      "An energy retailer is launching in Australia with 4.6 million households. Each smart meter reports every half hour, so 220 million interval reads a day arrive in NEM12 files from the metering providers, most of them between 1am and 6am: 12,000 reads a second at peak. Each row of a file carries one site's day of reads, so the ingest tier spends about a 48th of a request on each read. Customers check their usage and bills at about 1,000 requests a second. Every night one bill cycle is rated and billed: about 220,000 bills, 30 a second through the run, and each must be produced exactly once. Bills, plans and payments live in a {sql-primary}. The chaos round is a metering provider resending a fortnight of corrected reads at once, while a billing worker dies.",
     load: {
       peakRps: 13_000,
       readFraction: 1 / 13,

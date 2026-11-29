@@ -10,6 +10,7 @@ import {
   FlaskConical,
   GraduationCap,
   Hammer,
+  Briefcase,
   Library,
   Shuffle,
   Siren,
@@ -145,9 +146,11 @@ function LevelCard({
                   ? "H"
                   : level.track === "ai"
                     ? "A"
-                    : level.mode === "build"
-                      ? "B"
-                      : "R"}
+                    : level.track === "interview"
+                      ? "I"
+                      : level.mode === "build"
+                        ? "B"
+                        : "R"}
             {String(index + 1).padStart(2, "0")}
           </span>
           <span className="flex gap-0.5" aria-label={`${stars} of 3 stars`}>
@@ -228,6 +231,7 @@ export function Home({
   const cap = LEVELS.filter((l) => l.track === "cap")
   const ops = LEVELS.filter((l) => l.track === "ops")
   const ai = LEVELS.filter((l) => l.track === "ai")
+  const interviews = LEVELS.filter((l) => l.track === "interview")
   const repair = LEVELS.filter((l) => l.mode === "repair")
   const total = LEVELS.reduce((s, l) => s + (progress[l.id]?.stars ?? 0), 0)
   const started = build[0] !== undefined && isComplete(build[0].id, progress)
@@ -260,7 +264,8 @@ export function Home({
               onPlay={() => onPlay(l.id)}
               onDeck={() => onDeck(l.id)}
               onInterview={
-                l.track === "classic" && canInterview(l.id)
+                (l.track === "classic" || l.track === "interview") &&
+                canInterview(l.id)
                   ? () => onInterview(l.id)
                   : undefined
               }
@@ -293,9 +298,12 @@ export function Home({
             <button
               type="button"
               onClick={() => {
-                // After the first level, any level you can open, from any shelf.
+                // After the first level, any level you can open, from any
+                // shelf but the interview practice.
                 const open = started
-                  ? LEVELS.filter((l) => isUnlocked(l, progress))
+                  ? LEVELS.filter(
+                      (l) => l.track !== "interview" && isUnlocked(l, progress),
+                    )
                   : []
                 const pick = open[Math.floor(Math.random() * open.length)]
                 onPlay(pick?.id ?? build[0]?.id ?? "")
@@ -347,6 +355,14 @@ export function Home({
         <InstallCard />
       </div>
 
+      {shelf(
+        "interviews",
+        "Interviews",
+        <Briefcase size={22} />,
+        "Practice for a real interview: the problem as the company might set it, open from the start. Talk it through with the mock interview, then build it.",
+        interviews,
+        "text-amber-200",
+      )}
       {shelf(
         "build",
         "Build",

@@ -43,6 +43,41 @@ export const solutionText = (s: Solution): string[] => [
 ]
 
 export const SOLUTIONS: Record<string, Solution> = {
+  "meter-to-bill": {
+    overview:
+      "Two shapes of data, two stores. Meter reads are a flood of small timestamped appends, so the ingest tier writes them to a {time-series-db}, append-only, keyed by NMI, interval and version. Bills, plans, contracts and payments are a few rows that must be exactly right, so they live in a {sql-primary}. A {scheduler} starts each night's bill run once; three {worker} instances rate the cycle's sites against their plans and write each bill under a key of account and cycle, so a retry or a rerun never bills twice. Each bill issued goes out on an {event-stream} for the teams that need it.",
+    walkthrough: [
+      "Ingest: metering providers send NEM12 files: {load-balancer} → {app-server}. The app checks each file, drops reads it has already seen (same NMI, interval and version) and appends the rest to the {time-series-db}. A corrected read is a new version, never an overwrite.",
+      "Customers: the same app tier answers usage graphs from the {time-series-db} and bills from the {sql-primary}. Its line to the {sql-primary} carries reads only, so not one meter read lands in the billing database.",
+      "Bill run: each night the {scheduler} starts one bill cycle. The workers take its sites, read each one's month of intervals, and rate them against the plan in force for each interval: energy by time band, the daily supply charge, network charges, solar credits.",
+      "The bill: the worker applies concessions, discounts and GST, and writes the bill and its lines to the {sql-primary} under the key account plus cycle. A bill already written under that key is skipped, so rerunning the night is safe.",
+      "Events: each issued bill is published as 'bill issued' on the {event-stream}, for sending, the customer app, reporting and collections. Payments publish their own events the same way.",
+    ],
+    numbers: [
+      "13,000 requests a second at the overnight peak: 12,000 meter reads and 1,000 customer requests.",
+      "Each row of a file carries a site's 48 reads, so each read costs the ingest tier a 48th of a request: about 250 requests' work, plus the 1,000 customer requests. Three {app-server} instances run at 42%, and at about 83% when a resend doubles everything. Two would miss the latency target.",
+      "The {time-series-db} appends 12,000 reads a second at 24% of its write capacity, and answers usage graphs at 50% of its reads. In the resend it's at 48% on writes and full on reads, and holds.",
+      "One {sql-primary} writing each read as its own row takes about 3,000 a second: the meter reads alone would be 400%, and 70% of requests fail. The same happens if the app's line to it carries everything. Bulk-loading whole files into partitioned tables is far faster; the game doesn't model that, and the alternatives below cover it.",
+      "{nosql} needs 13 blocks for the peak and 24 to ride out the resend: $24,346 a month in all.",
+      "The bill run: about 220,000 bills a night, 30 a second for two hours. Rating a site's month takes about a fifth of a second of CPU, so a 4-core {worker} does 20 a second. Three run at 50%, and at 75% when one dies. One alone does only 20 a second and the night's run doesn't finish.",
+      "A timer in every {worker}, with no {scheduler}, starts the run three times: up to three bills per customer.",
+      "Cost: about $126 for the {load-balancer} and the scheduler's triggers + 3 × $70 + $600 for the {time-series-db} + 2 × $400 for the {sql-primary} + 3 × $120 + $25 for the {event-stream} = $2,146 of $2,300.",
+    ],
+    tradeoffs: [
+      "Two stores means two things to run, back up and secure, and a line between them that must be drawn carefully: one wrong connection puts the meter flood on the billing database.",
+      "One {time-series-db} instance is managed and spans zones, but it's still one failure domain for every usage graph: it's most of the design's 99.88%.",
+      "A nightly batch is simple to rerun and explain, but customers only see an estimate between bills. Rating continuously gives a live bill-to-date, at the price of re-rating every correction.",
+      "Keys on every bill make the run safe to retry, but every writer has to use them: a script that writes bills without one is a double charge waiting to happen.",
+    ],
+    alternatives: [
+      "Leaving out the {event-stream} costs $2,121 and passes here: nothing in the targets reads the events. But then billing has to call sending, reporting and collections itself, and every new team means changing billing.",
+      "A {queue} between the {scheduler} and the workers costs $2,175 and passes too. The scheduler drops the night's accounts in and any worker takes the next one, so the work waits safely if every worker is down, and each team can see how much of the run is left.",
+      "Four {app-server} instances cost $2,216 and pass, with more room for a resend: about 62% instead of 83%.",
+      "An {event-stream} in front of the {time-series-db} lets you replay reads and feed other teams from the same events. To take a resend at 24,000 reads a second it needs about 25 shards and consumers to write the reads into the store, which takes it past the budget here. It's the usual choice once a second team wants meter data.",
+      "Real systems often bulk-load each file into SQL tables partitioned by date, or land files in an {object-store} and rate them with a batch job over a {data-warehouse}. Both hold 220 million reads a day; the game doesn't model bulk loads, so neither is priced here. Partitioned SQL keeps reads next to bills; the warehouse makes reporting and forecasting cheap but needs a faster store beside it for usage graphs.",
+      "Workers electing a leader through a {coordination} cluster also start the run once, but the cluster costs about $2,422 in all, over budget. A {cache} for usage graphs costs about $2,446, over budget too, and the store's reads don't need it.",
+    ],
+  },
   "ask-the-intranet": {
     overview:
       "Retrieval-augmented generation (RAG) with a cache for the questions everyone asks. The app checks who's asking, finds the passages they may read in a {vector-db}, and sends the question and passages to the {llm-api}, streaming the answer back with its sources. A {cache} in front of the model answers this week's repeated questions, which is what keeps both the bill and the quota in hand.",

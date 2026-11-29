@@ -36,6 +36,118 @@ const q = (rows: Row[]): Question[] =>
   }))
 
 export const QUIZZES: Record<string, Question[]> = {
+  "meter-to-bill": q([
+    [
+      "220 million meter reads a day arrive mostly between 1am and 6am. Why plan for 12,000 a second rather than the daily average?",
+      "The files land in a few hours, so the peak is about five times the average",
+      [
+        "Averages are only used for the monthly bill, never for sizing",
+        "Five-minute meters already send six times as many reads",
+        "The bill run and the ingest happen at the same moment every night",
+      ],
+      "220 million over 86,400 seconds is about 2,500 a second; over five hours it's about 12,000. Capacity has to meet the burst, not the day.",
+      1,
+    ],
+    [
+      "Which of these is a write a customer makes?",
+      "Switching to a time of use plan from the 14th of the month",
+      [
+        "Opening last quarter's bill in the app",
+        "Their meter sending the evening's half-hour reads",
+        "The bill run rating their month of usage",
+      ],
+      "Customers mostly read, but plan switches, moves and payment details are dated writes the next bill must respect. Meter reads come from the providers, not the customer.",
+      2,
+    ],
+    [
+      "Why do the meter reads go to a {time-series-db} rather than the {sql-primary} that holds the bills?",
+      "12,000 appends a second is about four times what one {sql-primary} takes",
+      [
+        "A {sql-primary} can't store a timestamp with each row",
+        "Bills have to be kept in the same store as their reads",
+        "A {time-series-db} is the only store that can be backed up",
+      ],
+      "One {sql-primary} takes about 3,000 writes a second, so the reads alone are 400%. A {time-series-db} appends them at about 24%.",
+      7,
+    ],
+    [
+      "A metering provider sends a corrected read for an interval you've already billed. What do you store?",
+      "A new version of the read, keeping the old one beside it",
+      [
+        "The new value, written over the old one so there's one truth",
+        "Nothing: issued periods are closed to corrections",
+        "The difference between the two, on the customer's account",
+      ],
+      "Reads are append-only by NMI, interval and version. The issued bill must stay explainable from what was known when it was made.",
+      7,
+    ],
+    [
+      "Three {worker} instances each run their own nightly timer to start the bill run. What happens?",
+      "Each one rates the whole cycle, so customers can be billed three times",
+      [
+        "They share the cycle out between them automatically",
+        "Only the first to start runs it; the others wait for tomorrow",
+        "The run takes a third as long, since all three are working",
+      ],
+      "Every running timer does the work in full. One {scheduler} starts it once, and the workers share it.",
+      8,
+    ],
+    [
+      "The bill run dies halfway and you rerun it. What stops customers being charged twice?",
+      "Each bill is written under a key of account and cycle, and an existing key is skipped",
+      [
+        "The rerun starts from the beginning, so the first half's bills are deleted",
+        "Payments are taken a day later, so nobody is charged until it's checked",
+        "Workers lock the whole bills table for the length of the run",
+      ],
+      "An idempotency key per bill makes every step safe to retry: a rerun finds the bills already written and moves on.",
+      8,
+    ],
+    [
+      "A tariff's price changes on 1 July. A correction arrives in August for usage in June. Which price does the rebill use?",
+      "June's price, because tariffs are stored as data with effective dates",
+      [
+        "July's price, because that's the plan in force when the rebill runs",
+        "Whichever is lower, so the customer is never charged more",
+        "The average of the two, since the usage spans the change",
+      ],
+      "Rules and tariffs are versioned by date: a rebill for June applies June's rules to June's usage.",
+      9,
+    ],
+    [
+      "Why keep money in integer cents or exact decimals?",
+      "Floating point can't hold most decimal fractions exactly, and the errors add up",
+      [
+        "Integers take less storage, and bills are kept for years",
+        "Payment providers only accept whole numbers of dollars",
+        "GST can only be worked out on whole cents",
+      ],
+      "0.1 + 0.2 isn't exactly 0.3 in floating point. Across thousands of interval lines, those errors become cents on a bill.",
+      13,
+    ],
+    [
+      "The national market keeps AEST all year. What does that mean for time of use bands in a state with daylight saving?",
+      "In summer the local 4pm peak starts an hour earlier in market time, so convert before rating",
+      [
+        "Nothing: the bands are defined in market time as well",
+        "Bills on daylight saving days are estimated instead of rated",
+        "Daylight saving only matters for 5-minute meters, not half-hourly ones",
+      ],
+      "Intervals are in market time, bands in local time. Convert once at the rating step and test the changeover days, or every time of use bill is wrong twice a year.",
+      18,
+    ],
+    [
+      "An issued bill turns out to be wrong. How do you fix it?",
+      "Reverse its lines, issue new ones, and explain the change on the next bill",
+      [
+        "Edit the issued bill's lines and send it out again",
+        "Delete the bill and run the whole cycle again tomorrow",
+        "Leave it, and adjust the customer's next bill without saying why",
+      ],
+      "Never mutate an issued bill: the regulator and the ombudsman can ask what was sent and why. Reversals and new lines keep the history.",
+      19,
+    ],
+  ]),
   "clinic-records": q([
     [
       "Hashed clinic ID spreads the load evenly. Why doesn't it meet the rule?",

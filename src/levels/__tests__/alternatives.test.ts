@@ -27,6 +27,38 @@ const bypass = (g: Graph, id: string, from: string, to: string): Graph => ({
 
 /** Designs a solution's alternatives price as passing, built as they say. */
 const PRICED: [level: string, build: (g: Graph) => Graph][] = [
+  [
+    "meter-to-bill",
+    (g) => ({
+      ...g,
+      components: g.components.filter((c) => c.id !== "billed"),
+      edges: g.edges.filter((e) => e.to !== "billed"),
+    }),
+  ],
+  [
+    "meter-to-bill",
+    (g) => ({
+      ...g,
+      components: [
+        ...g.components,
+        { id: "line", kind: "queue", x: 0, y: 0, instances: 1, zones: 1 },
+      ],
+      edges: [
+        ...g.edges.filter((e) => e.id !== "nightly>rate"),
+        { id: "nightly>line", from: "nightly", to: "line" },
+        { id: "line>rate", from: "line", to: "rate" },
+      ],
+    }),
+  ],
+  [
+    "meter-to-bill",
+    (g) => ({
+      ...g,
+      components: g.components.map((c) =>
+        c.id === "app" ? { ...c, instances: 4 } : c,
+      ),
+    }),
+  ],
   ["plug-finder", (g) => swap(g, "stream", "queue", 1)],
   ["home-timeline", (g) => swap(g, "stream", "queue", 1)],
   ["typeahead", (g) => swap(g, "topk", "nosql", 1)],

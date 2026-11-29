@@ -14,7 +14,9 @@ import {
 } from "../daily"
 import { computeTotal, EMPTY, mergeReview } from "../review"
 
-const build = LEVELS.filter((l) => l.mode === "build")
+const build = LEVELS.filter(
+  (l) => l.mode === "build" && l.track !== "interview",
+)
 const days = (from: string, n: number) => {
   const [y, m, d] = from.split("-").map(Number)
   return Array.from({ length: n }, (_, i) =>

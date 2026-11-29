@@ -120,7 +120,8 @@ export const winnableTwists = (level: Level): Twist[] =>
 const NONE: Twist = { id: "none", label: "No twist today", apply: (l) => l }
 
 /** Levels the daily draws from: every build level, whatever is unlocked. */
-const POOL = LEVELS.filter((l) => l.mode === "build")
+// Interview practice stays out, so adding some never reshuffles the dailies.
+const POOL = LEVELS.filter((l) => l.mode === "build" && l.track !== "interview")
 /** A step through the pool that visits every level before repeating one. */
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
 const STRIDE = [11, 13, 17, 19].find((s) => gcd(s, POOL.length) === 1) ?? 1

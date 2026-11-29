@@ -31,6 +31,14 @@ const PRICED: [level: string, build: (g: Graph) => Graph][] = [
     "meter-to-bill",
     (g) => ({
       ...g,
+      components: g.components.filter((c) => c.id !== "files"),
+      edges: g.edges.filter((e) => e.to !== "files"),
+    }),
+  ],
+  [
+    "meter-to-bill",
+    (g) => ({
+      ...g,
       components: g.components.filter((c) => c.id !== "billed"),
       edges: g.edges.filter((e) => e.to !== "billed"),
     }),

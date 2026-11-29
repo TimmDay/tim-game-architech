@@ -517,12 +517,30 @@ function run(graph: Graph, load: LoadProfile, faults: Fault[]): SimResult {
         target?.kind === "queue"
           ? load.heavyWriteFraction
           : 1
+      // A request tier keeping what it relays (each file it's sent) on a line
+      // marked with that traffic type writes one object per file, not one per
+      // item inside it.
+      const kept =
+        c === "none" && source && REQUEST_TIERS.has(source.kind) && target
+          ? (load.traffic ?? [])
+              .filter(
+                (t) =>
+                  t.of === "writes" &&
+                  e.carries?.includes(t.id) &&
+                  t.to.includes(target.kind),
+              )
+              .reduce(
+                (sum, t) => sum + t.share / (t.perFile ?? 1 / t.relayCost),
+                0,
+              )
+          : 0
       // Retries multiply the calls into a dependency while it's slow.
       const retried =
         slow && target?.kind === slow.target && source ? retryLoad(source) : 1
       const f: Flow = {
         reads: flow.reads * readShare * retried,
-        writes: flow.writes * writeShare * jobShare * retried,
+        writes:
+          (flow.writes * writeShare * jobShare + flow.writes * kept) * retried,
         cacheable: flow.cacheable * readShare,
         timed: flow.timed * writeShare * jobShare * retried,
       }

@@ -39,6 +39,44 @@ const talk = (
 ): EstimateCard => ({ kind: "talk", prompt, points, followUp })
 
 export const ESTIMATES: Record<string, EstimateCard[]> = {
+  "meter-to-bill": [
+    mc(
+      "4.6 million sites each send a read every half hour. How many reads a day?",
+      "About 220 million",
+      ["About 4.6 million", "About 110 million", "About 1.3 billion"],
+      "4.6 million × 48 half hours is about 221 million. 1.3 billion is the same meters at 5-minute intervals; 110 million counts hours, not half hours.",
+    ),
+    mc(
+      "Most of those reads land between 1am and 6am. About how many a second at peak?",
+      "About 12,000",
+      ["About 2,500", "About 61,000", "About 3,700"],
+      "220 million over five hours (18,000 seconds) is about 12,000 a second. Spreading them over the whole day gives 2,500; over one hour, 61,000.",
+    ),
+    mc(
+      "Monthly bills in staggered cycles over about 21 business days. Roughly how many bills a night?",
+      "About 220,000",
+      ["About 150,000", "About 4.6 million", "About 22,000"],
+      "4.6 million ÷ 21 is about 219,000. Dividing by 30 calendar days gives about 150,000, but no cycle runs at the weekend.",
+    ),
+    talk(
+      "A night's bills in a two-hour window, at about a fifth of a second of CPU each. How many 4-core workers?",
+      [
+        "220,000 bills over 7,200 seconds is about 30 a second.",
+        "A 4-core {worker} at 0.2 seconds a bill does about 20 a second.",
+        "Two would run at 75% and can't lose one, so three: 50% each, and 75% if one dies.",
+      ],
+      "How would the answer change if every meter moved to 5-minute data?",
+    ),
+    talk(
+      "How much storage do a year of half-hourly reads take?",
+      [
+        "220 million reads a day × 365 is about 80 billion a year.",
+        "At about 16 bytes a read (time, value, quality flag, version) that's about 1.3 TB a year before compression, and a few hundred GB after.",
+        "Keep every version: corrections add a few percent, and they're what makes old bills explainable.",
+      ],
+      "How long must you keep them, and does that change where they live?",
+    ),
+  ],
   "ask-the-docs": [
     mc(
       "200,000 help articles, each split into about 30 passages. How many vectors does the {vector-db} hold?",

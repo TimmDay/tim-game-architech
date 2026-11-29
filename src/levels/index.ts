@@ -53,7 +53,7 @@ export type Level = {
    * Build levels with their own shelf: classic interview questions, and the
    * CAP trade-offs (network splits, consistency and sharding).
    */
-  track?: "classic" | "cap" | "ops" | "ai"
+  track?: "classic" | "cap" | "ops" | "ai" | "interview"
   /**
    * The daily puzzle's derived level (see `~/game/daily`): it saves no
    * progress of its own, and keeps its result as a daily marker.
@@ -4743,6 +4743,121 @@ const AI: Level[] = [
 ]
 
 /**
+ * Practice for a real interview: open from the start, outside the daily pool.
+ */
+const INTERVIEW: Level[] = [
+  {
+    id: "meter-to-bill",
+    mode: "build",
+    track: "interview",
+    requires: [],
+    title: "Meter to Bill",
+    tagline:
+      "4.6 million homes, a meter read every half hour, and a bill that must be right.",
+    scenario: {
+      product: "the energy retailer's billing platform",
+      reads: "customers checking their usage and bills",
+      writes: "meter reads arriving from the metering providers",
+      hot: "this month's usage for customers looking at the app",
+      records: "every interval read, every plan version and every bill line",
+      job: "rating a site's month of reads against its plan and writing the bill",
+    },
+    brief:
+      "An energy retailer is launching in Australia with 4.6 million households. Each smart meter reports every half hour, so 220 million interval reads a day arrive in NEM12 files from the metering providers, most of them between 1am and 6am: 12,000 reads a second at peak. A file carries a site's day of reads at once, so the ingest tier spends about a 48th of a request on each. Customers check their usage and bills at about 1,000 requests a second. Every night one bill cycle is rated and billed: about 220,000 bills, 30 a second through the run, and each must be produced exactly once. Bills, plans and payments live in a {sql-primary}. The chaos round is a metering provider resending a fortnight of corrected reads at once, while a billing worker dies.",
+    load: {
+      peakRps: 13_000,
+      readFraction: 1 / 13,
+      cacheableFraction: 0.3,
+      heavyWriteFraction: 0,
+      job: { seconds: 0.2, cpuBound: true },
+      traffic: [
+        {
+          id: "reads-in",
+          label: "Meter reads",
+          of: "writes",
+          share: 1,
+          relayCost: 1 / 48,
+          to: ["time-series-db", "sql-primary", "nosql"],
+        },
+      ],
+      timed: {
+        label: "Bill run",
+        rps: 30,
+        by: ["worker", "scheduler"],
+        to: ["sql-primary"],
+      },
+    },
+    targets: {
+      p99Ms: 300,
+      maxErrorRate: 0.001,
+      availability: 0.998,
+      budgetUsd: 2_300,
+      writesReach: [],
+      noBacklog: false,
+      stakes: {
+        signedIn: true,
+        personalData: true,
+        money: true,
+        abuse: false,
+      },
+    },
+    chaos: {
+      faults: [
+        { kind: "traffic-spike", multiplier: 2 },
+        { kind: "kill-instance", target: "worker" },
+      ],
+      label:
+        "A metering provider resends a fortnight of reads (2x), and a billing worker dies",
+    },
+    palette: [
+      "dns",
+      "load-balancer",
+      "app-server",
+      "cache",
+      "sql-primary",
+      "sql-replica",
+      "nosql",
+      "time-series-db",
+      "queue",
+      "event-stream",
+      "worker",
+      "scheduler",
+      "coordination",
+      "object-store",
+      "data-warehouse",
+    ],
+    reference: mark(
+      graph(
+        [
+          ["lb", "load-balancer", 2, 4],
+          ["app", "app-server", 4, 4, 3, 2],
+          ["reads", "time-series-db", 7, 3],
+          ["bills", "sql-primary", 7, 6, 2, 2],
+          ["nightly", "scheduler", 2, 8],
+          ["rate", "worker", 4, 8, 3, 2],
+          ["billed", "event-stream", 7, 9],
+        ],
+        [
+          `${C}>lb`,
+          "lb>app",
+          "app>reads",
+          "app>bills",
+          "nightly>rate",
+          "rate>reads",
+          "rate>bills",
+          "rate>billed",
+        ],
+      ),
+      "app>bills",
+      ["reads"],
+    ),
+    concepts: ["time-series-data", "idempotency", "leader-election"],
+    topics: ["topic-storage"],
+    hint: "Meter reads and bills are different shapes of data: one is a flood of small timestamped appends, the other a few rows that must be exactly right. Give each its own store, and let one timer start the bill run.",
+  },
+]
+
+/**
  * References and repair starters get every production practice their stakes
  * call for. A reference shows the full answer; a starter's lesson is its root
  * cause, not a missing setting.
@@ -4765,6 +4880,7 @@ export const LEVELS: Level[] = [
   ...OPS,
   ...AI,
   ...REPAIR,
+  ...INTERVIEW,
 ].map(hardened)
 
 export const levelById = (id: string) => LEVELS.find((l) => l.id === id)

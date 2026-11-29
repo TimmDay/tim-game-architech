@@ -7,6 +7,26 @@
 export type Acronym = { expansion: string; note?: string }
 
 export const ACRONYMS: Record<string, Acronym> = {
+  NEM: {
+    expansion: "National Electricity Market",
+    note: "The wholesale market and grid that covers eastern and southern Australia.",
+  },
+  NEM12: {
+    expansion: "The market's file format for interval meter data",
+    note: "Metering providers send each site's reads in it, a day of intervals to a row.",
+  },
+  NMI: {
+    expansion: "National Metering Identifier",
+    note: "The ID of a meter point: the site, not the customer or the meter.",
+  },
+  AEST: {
+    expansion: "Australian Eastern Standard Time",
+    note: "UTC plus 10 hours. The national market keeps it all year, with no daylight saving.",
+  },
+  GST: {
+    expansion: "Goods and Services Tax",
+    note: "Australia's 10% tax on most goods and services, shown on a bill as its own line.",
+  },
   UTC: {
     expansion: "Coordinated Universal Time",
     note: "One clock for the whole world, with no time zones or daylight saving.",

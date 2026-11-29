@@ -113,7 +113,7 @@ describe("ranks", () => {
   })
 
   it("spaces the early ranks so each one is seen", () => {
-    const titles = [1, 2, 3, 4, 5, 6, 8].map((n) => {
+    const titles = [1, 2, 3, 4, 5, 7, 9].map((n) => {
       const e = explored(n)
       return rank(e.s, e.progress).title
     })

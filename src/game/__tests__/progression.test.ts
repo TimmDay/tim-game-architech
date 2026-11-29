@@ -9,10 +9,14 @@ describe("level progression", () => {
         expect(levelById(r), `${l.id} → ${r}`).toBeDefined()
   })
 
-  it("starts with exactly one open level", () => {
-    expect(LEVELS.filter((l) => isUnlocked(l, {})).map((l) => l.id)).toEqual([
-      "first-customers",
-    ])
+  it("starts with one open level, and the interview practice", () => {
+    expect(
+      LEVELS.filter((l) => l.track !== "interview" && isUnlocked(l, {})).map(
+        (l) => l.id,
+      ),
+    ).toEqual(["first-customers"])
+    for (const l of LEVELS.filter((x) => x.track === "interview"))
+      expect(isUnlocked(l, {}), l.id).toBe(true)
   })
 
   it("can unlock every level by completing levels in order", () => {
